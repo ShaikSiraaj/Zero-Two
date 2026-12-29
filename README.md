@@ -180,7 +180,7 @@ The project architecture is hardware-independent and should later support strong
 
 # 📦 Project Status
 
-**Current Stage:** Planning / v0.1 development
+**Current Stage:** v0.2 Voice development
 
 The project is being developed incrementally.
 
@@ -505,27 +505,29 @@ Each release should include:
 
 # 📌 Current Milestone
 
-## v0.1.0 — Zero Two Core
+## v0.2.0 — Zero Two Voice
 
-The immediate objective is to build:
+The current objective is to add:
 
 ```text
 User
  ↓
-Zero Two CLI
+Microphone
  ↓
-Core
+PocketSphinx STT
  ↓
-Brain
+Zero Two Brain
  ↓
-Model Provider
- ↓
-Local Model
+Ollama Model
  ↓
 Response
+ ↓
+pyttsx3 TTS
+ ↓
+Speaker
 ```
 
-The first version should establish the architecture that all future versions will build upon.
+The voice phase adds local speech input and Windows speech output while preserving the provider abstraction and local-first approach.
 
 ---
 

@@ -4,6 +4,10 @@ from app.brain.brain import Brain
 from app.core.config import load_config
 from app.models.base import ModelError
 from app.models.ollama import OllamaProvider
+from app.voice.pocketsphinx import PocketSphinxProvider
+from app.voice.pipeline import VoicePipeline
+from app.voice.pyttsx3 import Pyttsx3Provider
+from app.voice.base import VoiceError
 
 log = logging.getLogger("zero_two")
 
@@ -32,8 +36,10 @@ def main():
     except (ValueError, OSError) as e:
         print(f"History error: {e}")
         return
+    speak_enabled = config.speak_enabled
+    voice_pipeline = None
     print(
-        f"Zero Two ({config.model}). Commands: /reset /models /pull /exit"
+        f"Zero Two ({config.model}). Commands: /reset /models /pull /voice /speak /exit"
     )
 
     while True:
@@ -71,12 +77,52 @@ def main():
                 print(f"[error] {e}")
                 log.error("Model pull error: %s", e)
             continue
+        if text == "/speak":
+            speak_enabled = not speak_enabled
+            if speak_enabled and voice_pipeline is None:
+                voice_pipeline = VoicePipeline(
+                    PocketSphinxProvider(
+                        config.microphone_index,
+                        config.voice_timeout,
+                        config.phrase_time_limit,
+                    ),
+                    Pyttsx3Provider(config.voice_rate, config.voice_volume),
+                )
+            print(f"Speech output {'on' if speak_enabled else 'off'}.")
+            continue
+        if text == "/voice":
+            if not config.voice_enabled:
+                print("[error] Voice is disabled in config.toml.")
+                continue
+            try:
+                if voice_pipeline is None:
+                    voice_pipeline = VoicePipeline(
+                        PocketSphinxProvider(
+                            config.microphone_index,
+                            config.voice_timeout,
+                            config.phrase_time_limit,
+                        ),
+                        Pyttsx3Provider(config.voice_rate, config.voice_volume),
+                    )
+                text = voice_pipeline.listen()
+                if not text:
+                    print("[error] No speech was recognized.")
+                    continue
+                print(f"You (voice) > {text}")
+            except VoiceError as e:
+                print(f"[error] {e}")
+                log.error("Voice input error: %s", e)
+                continue
 
         print("Zero Two > ", end="", flush=True)
+        reply_parts = []
         try:
             for piece in brain.ask(text):
                 print(piece, end="", flush=True)
+                reply_parts.append(piece)
             print()
+            if speak_enabled and voice_pipeline is not None:
+                voice_pipeline.speak("".join(reply_parts))
             log.info("Reply completed")
         except ModelError as e:
             print(f"\n[error] {e}")
@@ -86,6 +132,9 @@ def main():
         except OSError as e:
             print(f"\n[error] Could not save conversation history: {e}")
             log.error("History save failed: %s", e)
+        except VoiceError as e:
+            print(f"\n[error] {e}")
+            log.error("Voice output error: %s", e)
 
     print("\nGoodbye.")
 

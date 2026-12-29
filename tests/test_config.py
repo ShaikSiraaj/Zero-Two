@@ -25,6 +25,13 @@ class ConfigTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Unknown settings"):
                 load_config(str(path))
 
+    def test_invalid_voice_volume_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "config.toml"
+            path.write_text("voice_volume = 2.0", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "voice_volume"):
+                load_config(str(path))
+
 
 if __name__ == "__main__":
     unittest.main()
