@@ -1,0 +1,6 @@
+__pycache__/
+*.log
+.env
+.venv/
+zero_two_history.json
+zero_two_history.json.tmp

@@ -1,0 +1,6 @@
+provider = "ollama"
+model = "llama3.2:3b"
+host = "http://localhost:11434"
+timeout = 300
+max_history = 20
+history_file = "zero_two_history.json"
